@@ -118,16 +118,16 @@ def forgot_password():
 
         if not user:
             db.close()
-            return render_template('forgot_password.html',error="numele de utilizator nu exista")
-        
+            return render_template('forgot-password.html',error="numele de utilizator nu exista")
+        # 4.6 tokenul este predictibil fiind doar o valoare de timp, deci un atacator poate ghici tokenul prin brute force sau poate genera un token valid 
         reset_token=str(int(time.time()))
-        db.execute('UPDATE users SET password_hash=? WHERE email=?',(reset_token,email))
+        db.execute('UPDATE users SET reset_token=?, reset_token_created_at=? WHERE email=?',(reset_token,int(time.time()),email))
         db.commit()
 
         db.close()
-        return render_template('forgot_password.html',token=reset_token,message="token de resetare a parolei generat:"+reset_token)
+        return render_template('forgot-password.html',token=reset_token,message="token de resetare a parolei generat:"+reset_token)
     
-    return render_template('forgot_password.html')
+    return render_template('forgot-password.html')
 
 
 #request pentru reset password
@@ -140,20 +140,22 @@ def reset_password():
         token=request.form['token']
         new_password=request.form['new_password']
         db=get_db()
-        user=db.execute('SELECT * FROM users WHERE password_hash = ?',(token,)).fetchone()
+
+        #4.6 nu verificam daca tokenul este valabil, si nu il invalidam dupa
+        user=db.execute('SELECT * FROM users WHERE reset_token = ?',(token,)).fetchone()
 
         if not user:
             db.close()
-            return render_template('reset_password.html',error="token invalid")
+            return render_template('reset-password.html',error="token invalid")
         
         db.execute('UPDATE users SET password_hash=? WHERE id=?',(new_password,user['id']))
         db.commit()
+        db.close()
 
         log_action(user['id'],'RESET_PASSWORD','auth',None,request.remote_addr)
-        db.close()
         return redirect(url_for('login'))
     
-    return render_template('reset_password.html')
+    return render_template('reset-password.html')
 
 #request pt creare de ticket
 @app.route('/ticket/create',methods=['GET','POST'])
@@ -172,11 +174,13 @@ def create_ticket():
         severity=request.form['severity']
 
         db=get_db()
-        cursor=db.execute('INSERT INTO tickets(title,description,severity,owner_id) VALUES (?,?,?,?)',(title,description,severity,session['user_id']))
-
-        log_action(session['user_id'],'CREATE_TICKET','ticket',None,request.remote_addr)
+        db.execute('INSERT INTO tickets(title,description,severity,owner_id) VALUES (?,?,?,?)',(title,description,severity,session['user_id']))
         db.commit()
         db.close()
+
+
+        log_action(session['user_id'],'CREATE_TICKET','ticket',None,request.remote_addr)
+        
         return redirect(url_for('dashboard'))
     
     return render_template('create_ticket.html')
