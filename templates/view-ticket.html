@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>View ticket</title>
+</head>
+<body>
+    <h2>Ticket details</h2>
+    {% if error %}
+        <p style="color: red; font-weight: bold;">{{ error }}</p>
+    {% endif %}
+    {% if ticket %}
+        <h3>Tichet #{{ ticket.id }}: {{ ticket.title }}</h3>
+        <p><strong>Descriere:</strong> {{ ticket.description }}</p>
+        <p><strong>Severitate:</strong> {{ ticket.severity }}</p>
+        <p><strong>Status:</strong> {{ ticket.status }}</p>
+        <p><strong>Data:</strong> {{ ticket.created_at }}</p>
+    {% endif %}
+
+    <br>
+    <a href="{{ url_for('dashboard') }}">
+        <button>Back to dashboard</button>
+    </a>
+</body>
+</html>
